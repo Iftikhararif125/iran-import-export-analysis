@@ -1,0 +1,859 @@
+---
+title: "Assignment"
+author: "Iftikhar Arif"
+format: html
+editor: visual
+---
+
+## Exploration Data Analysis of Import / export Data of Iran 
+
+### 1. Importing Libraries
+
+```{r , message=F}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(magrittr)
+library(readxl)
+library(stringr)
+```
+
+### 2. Data Importing
+
+```{r}
+library(readxl)
+
+saderat1396 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/saderat1396.xlsx")
+saderat1397 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/saderat1397.xlsx")
+saderat1399 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/saderat1399.xlsx")
+saderat1400 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/saderat1400.xlsx")
+saderat1401 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/saderat1401.xlsx")
+saderat1402 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/saderat1402.xlsx")
+saderat1403 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/saderat1403.xlsx")
+saderat1404 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/saderat1404.xlsx")
+varedat1396 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/varedat1396.xlsx")
+varedat1397 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/varedat1397.xlsx")
+varedat1399 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/varedat1399.xlsx")
+varedat1400 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/varedat1400.xlsx")
+varedat1401 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/varedat1401.xlsx")
+varedat1402 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/varedat1402.xlsx")
+varedat1403 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/varedat1403.xlsx")
+varedat1404 <- read_excel("D:/R works/Data Modeling and Visualization/Import export/varedat1404.xlsx")
+```
+
+### 3. Data Frame
+
+```{r}
+
+Exports <- bind_rows(
+  saderat1396,
+  saderat1397,
+  saderat1399,
+  saderat1400,
+  saderat1401,
+  saderat1402,
+  saderat1403,
+  saderat1404
+)
+
+Imports <- bind_rows(
+  varedat1396,
+  varedat1397,
+  varedat1399,
+  varedat1400,
+  varedat1401,
+  varedat1402,
+  varedat1403,
+  varedat1404
+)
+```
+
+### 4. Rename the Column Names
+
+```{r}
+Exports <- Exports %>%
+  rename(
+    id      = `ردیف`,
+    year    = `سال`,
+    customs = `نام گمرک`,
+    country = `نام کشور`,
+    export_value   = `ارزش (دلار)`
+  )
+
+Imports <- Imports %>%
+  rename(
+    id      = `ردیف`,
+    year    = `سال`,
+    customs = `نام گمرک`,
+    country = `نام کشور`,
+    import_value   = `ارزش (دلار)`
+  )
+```
+
+### 5. Checking the Data
+
+```{r}
+head(Imports)
+head(Exports)
+colnames(Imports)
+colnames(Exports)
+```
+
+### 6. Answers
+
+### 6.1 Question no. 1
+
+In each year, which customs office has the highest exports and imports?
+
+```{r}
+
+# Highest export customs office in each year
+
+highest_export_customs <- Exports %>%
+  group_by(year, customs) %>%
+  summarise(
+    total_export = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  group_by(year) %>%
+  slice_max(
+    total_export,
+    n = 1,
+    with_ties = TRUE
+  ) %>%
+  ungroup() %>%
+  arrange(year)
+
+highest_export_customs
+
+
+# Highest import customs office in each year
+
+highest_import_customs <- Imports %>%
+  group_by(year, customs) %>%
+  summarise(
+    total_import = sum(import_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  group_by(year) %>%
+  slice_max(
+    total_import,
+    n = 1,
+    with_ties = TRUE
+  ) %>%
+  ungroup() %>%
+  arrange(year)
+
+highest_import_customs
+
+```
+
+### 6.2 Question no. 2
+
+In each year, calculate the percentage of total exports to each country.Also calculate the percentage of exports to China.
+
+```{r}
+
+# Total exports to each country in each year
+
+export_percentage <- Exports %>%
+  group_by(year, country) %>%
+  summarise(
+    country_export = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  group_by(year) %>%
+  mutate(
+    total_export = sum(country_export),
+    export_percentage =
+      (country_export / total_export) * 100
+  ) %>%
+  ungroup() %>%
+  arrange(year, desc(export_percentage))
+
+export_percentage
+
+
+# Percentage of exports to China in each year
+
+china_percentage <- export_percentage %>%
+  filter(country == "چين") %>%
+  select(
+    year,
+    country,
+    country_export,
+    total_export,
+    export_percentage
+  )
+
+china_percentage
+
+```
+
+### 6.3 Question no. 3
+
+Report the three countries receiving the highest exports from Iran in each year, with export values.
+
+```{r}
+
+
+top3_exports <- Exports %>%
+  group_by(year, country) %>%
+  summarise(
+    export_value = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  group_by(year) %>%
+  slice_max(
+    export_value,
+    n = 3,
+    with_ties = FALSE
+  ) %>%
+  ungroup() %>%
+  arrange(year, desc(export_value))
+
+top3_exports
+
+
+```
+
+### 6.4 Question no. 4
+
+Report the three countries from which Iran has the highest imports in each year, with import values.
+
+```{r}
+
+top3_imports <- Imports %>%
+  group_by(year, country) %>%
+  summarise(
+    import_value = sum(import_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  group_by(year) %>%
+  slice_max(
+    import_value,
+    n = 3,
+    with_ties = FALSE
+  ) %>%
+  ungroup() %>%
+  arrange(year, desc(import_value))
+
+top3_imports
+
+```
+
+### 6.5 Question no. 5
+
+Find countries with positive and negative trade balances. Identify the largest surplus and deficit.
+
+```{r}
+
+# Calculate exports and imports by country and year
+
+export_total <- Exports %>%
+  group_by(year, country) %>%
+  summarise(
+    export_value = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+import_total <- Imports %>%
+  group_by(year, country) %>%
+  summarise(
+    import_value = sum(import_value, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+
+# Combine export and import data
+
+trade_balance <- full_join(
+  export_total,
+  import_total,
+  by = c("year", "country")
+) %>%
+  mutate(
+    export_value = replace_na(export_value, 0),
+    import_value = replace_na(import_value, 0),
+    
+    # Trade balance = exports - imports
+    balance = export_value - import_value
+  ) %>%
+  arrange(year, desc(balance))
+
+trade_balance
+
+
+# Countries with a positive trade balance
+
+positive_balance <- trade_balance %>%
+  filter(balance > 0) %>%
+  arrange(year, desc(balance))
+
+positive_balance
+
+
+# Country with the largest positive balance in each year
+
+largest_surplus <- positive_balance %>%
+  group_by(year) %>%
+  slice_max(
+    balance,
+    n = 1,
+    with_ties = TRUE
+  ) %>%
+  ungroup()
+
+largest_surplus
+
+
+# Countries with a negative trade balance
+
+negative_balance <- trade_balance %>%
+  filter(balance < 0) %>%
+  arrange(year, balance)
+
+negative_balance
+
+
+# Country with the largest negative balance in each year
+
+largest_deficit <- negative_balance %>%
+  group_by(year) %>%
+  slice_min(
+    balance,
+    n = 1,
+    with_ties = TRUE
+  ) %>%
+  ungroup()
+
+largest_deficit
+
+```
+
+### 6.6 Question no. 6
+
+Which countries had a decrease in exports compared with the previous year?
+
+```{r}
+
+export_change <- Exports %>%
+  group_by(year, country) %>%
+  summarise(
+    export_value = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(country, year) %>%
+  group_by(country) %>%
+  mutate(
+    previous_year = lag(year),
+    previous_export = lag(export_value),
+    
+    # Absolute change in exports
+    change = export_value - previous_export,
+    
+    # Percentage change in exports
+    percent_change =
+      (change / previous_export) * 100
+  ) %>%
+  ungroup()
+
+
+# Countries whose exports decreased from the
+# immediately preceding year
+
+decreased_exports <- export_change %>%
+  filter(
+    year == previous_year + 1,
+    !is.na(previous_export),
+    change < 0
+  ) %>%
+  select(
+    year,
+    country,
+    previous_export,
+    export_value,
+    change,
+    percent_change
+  ) %>%
+  arrange(year, percent_change)
+
+decreased_exports
+
+```
+
+### 7. Additional Questions 
+
+### 7.1: Is Iran becoming more dependent on a few export destinations?
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(scales)
+library(forcats)
+
+# ---- 1. Clean types ----------------------------------------------------
+exports <- Exports %>%
+  mutate(
+    year         = as.integer(year),
+    export_value = as.numeric(export_value)
+  )
+
+# ---- 2. Theme ----------------------------------------------------------
+theme_presentation <- theme_minimal(base_size = 13) +
+  theme(
+    plot.title         = element_text(face = "bold", size = 17),
+    plot.subtitle      = element_text(color = "grey35", size = 11),
+    axis.title         = element_text(face = "bold"),
+    panel.grid.minor   = element_blank(),
+    legend.position    = "bottom",
+    plot.title.position = "plot"
+  )
+
+# ---- 3. Export share by country & year --------------------------------
+export_share <- Exports %>%                       # FIX: lowercase
+  group_by(year, country) %>%
+  summarise(
+    value = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  group_by(year) %>%
+  mutate(share = value / sum(value)) %>%
+  ungroup()
+
+# ---- 4. Top 5 destinations overall ------------------------------------
+top5 <- export_share %>%
+  group_by(country) %>%
+  summarise(total = sum(value), .groups = "drop") %>%
+  slice_max(total, n = 5) %>%
+  pull(country)
+
+# ---- 5. Collapse others + complete missing year×dest ------------------
+area_data <- export_share %>%
+  mutate(
+    destination = if_else(country %in% top5, country, "Other countries")
+  ) %>%
+  group_by(year, destination) %>%
+  summarise(share = sum(share), .groups = "drop") %>%
+  complete(year, destination, fill = list(share = 0))   # FIX: fill gaps
+
+# ---- 6. Plot -----------------------------------------------------------
+ggplot(
+  area_data,
+  aes(x = year, y = share, fill = destination, group = destination)
+) +
+  geom_area(alpha = 0.9) +
+  scale_y_continuous(labels = percent) +               # FIX: no ()
+  scale_x_continuous(breaks = 1396:1404) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title    = "Where Does Iran Send Its Exports?",
+    subtitle = "Share of total exports by destination, 1396–1404",
+    x = "Year",
+    y = "Share of exports",
+    fill = "Destination"
+  ) +
+  theme_presentation
+```
+
+### 7.2: Is Iran exporting more than it imports?
+
+```{r}
+# Calculate annual exports
+annual_exports <- Exports %>%
+  group_by(year) %>%
+  summarise(
+    total = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(type = "Exports")
+
+# Calculate annual imports
+annual_imports <- Imports %>%
+  group_by(year) %>%
+  summarise(
+    total = sum(import_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(type = "Imports")
+
+# Combine both datasets
+trade_trend <- bind_rows(
+  annual_exports,
+  annual_imports
+)
+
+ggplot(
+  trade_trend,
+  aes(
+    x = year,
+    y = total / 1e9,
+    color = type,
+    group = type
+  )
+) +
+  geom_line(linewidth = 1.5) +
+  geom_point(size = 3) +
+  scale_color_manual(
+    values = c(
+      "Exports" = "#0077B6",
+      "Imports" = "#F77F00"
+    )
+  ) +
+  scale_x_continuous(breaks = 1396:1404) +
+  labs(
+    title = "Iran's Trade: Exports vs Imports",
+    subtitle = "Annual trade value in billions of US dollars",
+    x = "Year",
+    y = "Trade value (billion USD)",
+    color = "Trade type"
+  ) +
+  theme_presentation
+```
+
+### 7.3: Who are Iran's biggest export partners?
+
+```{r}
+# Select the latest year in the dataset
+latest_year <- max(Exports$year, na.rm = TRUE)
+
+top10 <- exports %>%
+  filter(year == latest_year) %>%
+  group_by(country) %>%
+  summarise(
+    export_value = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  slice_max(
+    export_value,
+    n = 10,
+    with_ties = FALSE
+  ) %>%
+  mutate(
+    country = fct_reorder(country, export_value)
+  )
+
+ggplot(
+  top10,
+  aes(x = country, y = export_value / 1e9)
+) +
+  geom_col(
+    fill = "#0077B6",
+    width = 0.7
+  ) +
+  geom_text(
+    aes(label = round(export_value / 1e9, 2)),
+    hjust = -0.15,
+    size = 3.5
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.18))
+  ) +
+  labs(
+    title = paste("Iran's Top 10 Export Destinations:", latest_year),
+    subtitle = "Export value in billions of US dollars",
+    x = NULL,
+    y = "Export value (billion USD)"
+  ) +
+  theme_presentation
+```
+
+### 7.4: **With which countries does Iran have a trade surplus or deficit?**
+
+```{r}
+# Calculate exports and imports by country and year
+export_total <- Exports %>%
+  group_by(year, country) %>%
+  summarise(
+    export_value = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+import_total <- Imports %>%
+  group_by(year, country) %>%
+  summarise(
+    import_value = sum(import_value, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Calculate trade balance
+trade_balance <- full_join(
+  export_total,
+  import_total,
+  by = c("year", "country")
+) %>%
+  mutate(
+    export_value = replace_na(export_value, 0),
+    import_value = replace_na(import_value, 0),
+    balance = export_value - import_value
+  )
+
+# Select the latest year
+latest_year <- max(trade_balance$year, na.rm = TRUE)
+
+balance_data <- trade_balance %>%
+  filter(year == latest_year) %>%
+  slice_max(
+    abs(balance),
+    n = 15,
+    with_ties = FALSE
+  ) %>%
+  mutate(
+    country = fct_reorder(country, balance),
+    balance_type = if_else(
+      balance >= 0,
+      "Surplus",
+      "Deficit"
+    )
+  )
+
+ggplot(
+  balance_data,
+  aes(
+    x = balance / 1e9,
+    y = country,
+    fill = balance_type
+  )
+) +
+  geom_col(width = 0.7) +
+  geom_vline(
+    xintercept = 0,
+    color = "grey30",
+    linewidth = 0.6
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Surplus" = "#2A9D8F",
+      "Deficit" = "#E76F51"
+    )
+  ) +
+  labs(
+    title = paste("Iran's Trade Balance:", latest_year),
+    subtitle = "Positive values indicate a surplus; negative values indicate a deficit",
+    x = "Trade balance (billion USD)",
+    y = NULL,
+    fill = "Balance type"
+  ) +
+  theme_presentation
+```
+
+### 7.5**: Which customs offices handle the largest export values?**
+
+```{r}
+# Select the latest year
+latest_year <- max(Exports$year, na.rm = TRUE)
+
+top_customs <- Exports %>%
+  filter(year == latest_year) %>%
+  group_by(customs) %>%
+  summarise(
+    total_export = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  slice_max(
+    total_export,
+    n = 10,
+    with_ties = FALSE
+  ) %>%
+  mutate(
+    customs = fct_reorder(customs, total_export)
+  )
+
+ggplot(
+  top_customs,
+  aes(
+    x = customs,
+    y = total_export / 1e9
+  )
+) +
+  geom_col(
+    fill = "#6A4C93",
+    width = 0.7
+  ) +
+  coord_flip() +
+  labs(
+    title = paste("Iran's Top 10 Export Customs Offices:", latest_year),
+    subtitle = "Ranked by total export value",
+    x = NULL,
+    y = "Export value (billion USD)"
+  ) +
+  theme_presentation
+```
+
+### 7.6: Which countries experienced the biggest decrease in exports?
+
+```{r}
+export_change <- Exports %>%
+  group_by(year, country) %>%
+  summarise(
+    export_value = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(country, year) %>%
+  group_by(country) %>%
+  mutate(
+    previous_year = lag(year),
+    previous_export = lag(export_value),
+    change = export_value - previous_export,
+    percent_change = 100 * change / previous_export
+  ) %>%
+  ungroup()
+
+# Find countries with decreasing exports
+decreased_exports <- export_change %>%
+  filter(
+    year == previous_year + 1,
+    !is.na(previous_export),
+    previous_export > 0,
+    change < 0
+  )
+
+# Select the latest year
+latest_year <- max(decreased_exports$year, na.rm = TRUE)
+
+top_decreases <- decreased_exports %>%
+  filter(year == latest_year) %>%
+  slice_min(
+    percent_change,
+    n = 10,
+    with_ties = FALSE
+  ) %>%
+  mutate(
+    country = fct_reorder(country, percent_change)
+  )
+
+ggplot(
+  top_decreases,
+  aes(
+    x = country,
+    y = percent_change
+  )
+) +
+  geom_col(
+    fill = "#E76F51",
+    width = 0.7
+  ) +
+  coord_flip() +
+  labs(
+    title = paste("Countries with the Largest Export Declines:", latest_year),
+    subtitle = "Percentage change from the previous year",
+    x = NULL,
+    y = "Change in exports (%)"
+  ) +
+  theme_presentation
+```
+
+- Blue dot: Iran's exports to that country.
+
+- Orange dot: Iran's imports from that country.
+
+- The connecting line shows the difference between the two values.
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+library(forcats)
+library(scales)
+
+# Select the latest year
+latest_year <- max(Exports$year, na.rm = TRUE)
+
+# Calculate exports and imports by country
+export_total <- Exports %>%
+  filter(year == latest_year) %>%
+  group_by(country) %>%
+  summarise(
+    exports = sum(export_value, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+import_total <- Imports %>%
+  filter(year == latest_year) %>%
+  group_by(country) %>%
+  summarise(
+    imports = sum(import_value, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Combine both datasets
+trade_comparison <- full_join(
+  export_total,
+  import_total,
+  by = "country"
+) %>%
+  mutate(
+    exports = replace_na(exports, 0),
+    imports = replace_na(imports, 0),
+    total_trade = exports + imports,
+    balance = exports - imports
+  ) %>%
+  slice_max(
+    total_trade,
+    n = 10,
+    with_ties = FALSE
+  ) %>%
+  mutate(
+    country = fct_reorder(country, total_trade)
+  )
+
+# Create the graph
+ggplot(trade_comparison, aes(y = country)) +
+  
+  # Connect export and import values
+  geom_segment(
+    aes(
+      x = exports / 1e9,
+      xend = imports / 1e9,
+      yend = country
+    ),
+    color = "grey65",
+    linewidth = 1.5
+  ) +
+  
+  # Export values
+  geom_point(
+    aes(x = exports / 1e9, color = "Exports"),
+    size = 4
+  ) +
+  
+  # Import values
+  geom_point(
+    aes(x = imports / 1e9, color = "Imports"),
+    size = 4
+  ) +
+  
+  scale_color_manual(
+    values = c(
+      "Exports" = "#0077B6",
+      "Imports" = "#F77F00"
+    )
+  ) +
+  
+  labs(
+    title = "Two-Way Trade: Is the Relationship Balanced?",
+    subtitle = paste(
+      "Iran's 10 largest trade partners in",
+      latest_year
+    ),
+    x = "Trade value (billion USD)",
+    y = NULL,
+    color = "Trade direction"
+  ) +
+  
+  theme_minimal(base_size = 13) +
+  
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 17
+    ),
+    plot.subtitle = element_text(
+      color = "grey40"
+    ),
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+```
